@@ -63,24 +63,29 @@ pipeline {
         }
 	
 	stage('SonarQube Analysis') {
-    	    steps {
-                echo 'Starting SonarQube code analysis'
-
-        	withSonarQubeEnv('SonarQube') {
-		    dir('application') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_TOKEN'
+                    )
+                ]) {
+                    dir('application') {
                         sh '''
                             mvn -B -ntp sonar:sonar \
                             -Dsonar.projectKey=devsecops-app \
-                            -Dsonar.projectName="DevSecOps Application"
+                            -Dsonar.projectName="DevSecOps Application" \
+                            -Dsonar.host.url=http://13.127.104.251:9000 \
+                            -Dsonar.token="$SONAR_TOKEN"
                         '''
-	            }
-        	}
-    	    }
-	}
+                    }
+                 }
+             }
+         }
 
 	stage('Quality Gate') {
     	    steps {
-        	timeout(time: 5, unit: 'MINUTES') {
+       		timeout(time: 5, unit: 'MINUTES') {
             	    script {
                         def qualityGate = waitForQualityGate()
                         if (qualityGate.status != 'OK') {
