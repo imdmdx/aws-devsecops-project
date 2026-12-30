@@ -65,7 +65,7 @@ pipeline {
 	stage('SonarQube Analysis') {
             steps {
                 withCredentials([
-                    string(
+                    usernamePassword(
                         credentialsId: 'sonar-token',
                         usernameVariable: 'SONAR_USERNAME',
                         passwordVariable: 'SONAR_PASSWORD'
