@@ -61,6 +61,37 @@ pipeline {
                 }
             }
         }
+	
+	stage('SonarQube Analysis') {
+    	    steps {
+                echo 'Starting SonarQube code analysis'
+
+        	withSonarQubeEnv('SonarQube') {
+		    dir('application') {
+                        sh '''
+                            mvn -B -ntp sonar:sonar \
+                            -Dsonar.projectKey=devsecops-app \
+                            -Dsonar.projectName="DevSecOps Application"
+                        '''
+	            }
+        	}
+    	    }
+	}
+
+	stage('Quality Gate') {
+    	    steps {
+        	timeout(time: 5, unit: 'MINUTES') {
+            	    script {
+                        def qualityGate = waitForQualityGate()
+                        if (qualityGate.status != 'OK') {
+                            error "Quality Gate failed: ${qualityGate.status}"
+	                }
+                        echo 'SonarQube Quality Gate PASSED'
+                    }
+                }
+            }
+        }
+
 
         stage('Package Application') {
             steps {
