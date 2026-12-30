@@ -1,0 +1,99 @@
+pipeline {
+
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        APP_NAME = "devsecops-app"
+    }
+
+    stages {
+
+        stage('Checkout Source Code') {
+            steps {
+                echo 'Checking out source code from GitHub'
+
+                checkout scm
+            }
+        }
+
+        stage('Check Environment') {
+            steps {
+                echo 'Checking Java, Maven and Git'
+
+                sh '''
+                    java -version
+                    mvn -version
+                    git --version
+                '''
+            }
+        }
+
+        stage('Build Application') {
+            steps {
+                echo 'Building Spring Boot application'
+
+                dir('application') {
+                    sh 'mvn -B -ntp clean compile'
+                }
+            }
+        }
+
+        stage('Unit Testing') {
+            steps {
+                echo 'Running application unit tests'
+
+                dir('application') {
+                    sh 'mvn -B -ntp test'
+                }
+            }
+
+            post {
+                always {
+                    junit(
+                        testResults: 'application/target/surefire-reports/*.xml',
+                        allowEmptyResults: true
+                    )
+                }
+            }
+        }
+
+        stage('Package Application') {
+            steps {
+                echo 'Packaging Spring Boot application'
+
+                dir('application') {
+                    sh 'mvn -B -ntp package -DskipTests'
+                }
+            }
+        }
+
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'application/target/*.jar',
+                    fingerprint: true
+                )
+            }
+        }
+    }
+
+    post {
+
+        success {
+            echo 'SUCCESS: Application build completed!'
+        }
+
+        failure {
+            echo 'FAILED: Please check Jenkins console output.'
+        }
+
+        always {
+            echo 'Jenkins pipeline execution completed.'
+        }
+    }
+}
