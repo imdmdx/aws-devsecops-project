@@ -64,26 +64,28 @@ pipeline {
 	
 	stage('SonarQube Analysis') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'sonar-token',
-                        usernameVariable: 'SONAR_USERNAME',
-                        passwordVariable: 'SONAR_PASSWORD'
-                    )
-                ]) {
-                    dir('application') {
-                        sh '''
-                            mvn -B -ntp sonar:sonar \
-                            -Dsonar.projectKey=devsecops-app \
-                            -Dsonar.projectName="DevSecOps Application" \
-                            -Dsonar.host.url=http://13.127.104.251:9000 \
-                            -Dsonar.token="$SONAR_PASSWORD"
-                        '''
-                    }
+		withSonarQubeEnv('SonarQube') {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: 'sonar-token',
+                            usernameVariable: 'SONAR_USERNAME',
+                            passwordVariable: 'SONAR_PASSWORD'
+                        )
+                    ]) {
+                        dir('application') {
+                            sh '''
+                                mvn -B -ntp sonar:sonar \
+                                -Dsonar.projectKey=devsecops-app \
+                                -Dsonar.projectName="DevSecOps Application" \
+                                -Dsonar.host.url=http://13.127.104.251:9000 \
+                                -Dsonar.token="$SONAR_PASSWORD"
+                            '''
+                        }
+                     }
                  }
              }
-         }
 
+	}
 	stage('Quality Gate') {
     	    steps {
        		timeout(time: 5, unit: 'MINUTES') {
