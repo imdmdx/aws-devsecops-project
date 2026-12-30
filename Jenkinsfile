@@ -67,7 +67,8 @@ pipeline {
                 withCredentials([
                     string(
                         credentialsId: 'sonar-token',
-                        variable: 'SONAR_TOKEN'
+                        usernameVariable: 'SONAR_USERNAME',
+                        passwordVariable: 'SONAR_PASSWORD'
                     )
                 ]) {
                     dir('application') {
@@ -76,7 +77,7 @@ pipeline {
                             -Dsonar.projectKey=devsecops-app \
                             -Dsonar.projectName="DevSecOps Application" \
                             -Dsonar.host.url=http://13.127.104.251:9000 \
-                            -Dsonar.token="$SONAR_TOKEN"
+                            -Dsonar.token="$SONAR_PASSWORD"
                         '''
                     }
                  }
